@@ -77,6 +77,8 @@ namespace Application.Features.ChatRoomInvites.Commands.AcceptChatRoomInvite
             }
 
             var inviter = await _userQueryRepository.GetByIdAsync(invite.InviterUserId, cancellationToken);
+            var invitee = await _userQueryRepository.GetByIdAsync(invite.InviteeUserId, cancellationToken);
+
             if (inviter != null)
             {
                 await _notificationService.SendNotificationToUserAsync(
@@ -88,6 +90,25 @@ namespace Application.Features.ChatRoomInvites.Commands.AcceptChatRoomInvite
                         NewRoomId = roomId,
                         RoomType = targetType.ToString(),
                         InviteeUserId = invite.InviteeUserId
+                    });
+            }
+
+            var recipientIdentityIds = new[] { inviter?.IdentityId.ToString(), invitee?.IdentityId.ToString() }
+                .Where(id => !string.IsNullOrWhiteSpace(id))
+                .Select(id => id!)
+                .Distinct()
+                .ToList();
+
+            if (recipientIdentityIds.Count > 0)
+            {
+                await _notificationService.SendNotificationToUsersAsync(
+                    recipientIdentityIds,
+                    "PrivateInboxUpdated",
+                    new
+                    {
+                        RoomId = roomId,
+                        RoomType = targetType.ToString(),
+                        BranchId = invite.ChatRoom?.BranchId
                     });
             }
 

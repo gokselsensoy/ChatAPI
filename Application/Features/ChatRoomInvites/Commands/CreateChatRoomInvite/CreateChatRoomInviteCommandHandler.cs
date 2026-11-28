@@ -103,16 +103,20 @@ namespace Application.Features.ChatRoomInvites.Commands.CreateChatRoomInvite
                 new
                 {
                     InviteId = invite.Id,
+                    Status = invite.Status.ToString(),
+                    CreatedDate = invite.CreatedDate,
                     InviterUserId = request.InviterUserId,
                     InviterName = inviterProfile?.UserName ?? "Kullanıcı",
-                    InviterFirstName = inviterProfile?.FirstName,
-                    InviterLastName = inviterProfile?.LastName,
+                    InviterUserName = inviterProfile?.UserName ?? "Kullanıcı",
+                    InviterFirstName = inviterProfile?.FirstName ?? string.Empty,
+                    InviterLastName = inviterProfile?.LastName ?? string.Empty,
                     InviterFileId = inviterProfile?.FileId,
                     TargetRoomType = request.TargetRoomType.ToString(),
                     PublicChatRoomId = request.PublicChatRoomId,
-                    SourceChatRoomName = sourceRoom?.Name,
+                    SourceChatRoomId = request.PublicChatRoomId,
+                    SourceChatRoomName = sourceRoom?.Name ?? string.Empty,
                     BranchId = request.UserCurrentBranchId,
-                    BranchName = branch?.Name,
+                    BranchName = branch?.Name ?? string.Empty,
                     GroupName = groupName
                 });
 
