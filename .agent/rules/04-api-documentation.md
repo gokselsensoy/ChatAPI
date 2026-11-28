@@ -1,3 +1,9 @@
+---
+trigger: always_on
+glob:
+description:
+---
+
 # 4. API DOKÜMANTASYONU VE DEĞİŞİKLİK BİLDİRİMLERİ
 
 - **Dokümantasyon Konumu:** Projenin ana dizininde dokümantasyon dosyaları tutulur (Örn: `ControllerName-Endpoints.md`).

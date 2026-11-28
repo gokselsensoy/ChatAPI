@@ -8,13 +8,14 @@ using Application.Features.Users.Queries.GetUserByIdentityId;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using OpenIddict.Validation.AspNetCore;
 using System;
 using System.Security.Claims;
 using System.Threading.Tasks;
 
 namespace WebApi.Controllers
 {
-    [Authorize]
+    [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme)]
     [ApiController]
     [Route("api/branchevents")]
     public class BranchEventController : ControllerBase

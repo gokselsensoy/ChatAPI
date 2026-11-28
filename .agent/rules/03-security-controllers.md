@@ -1,3 +1,9 @@
+---
+trigger: always_on
+glob:
+description:
+---
+
 # 3. GÜVENLİK (OPENIDDICT) VE CONTROLLER STANDARTLARI
 
 - **Kimlik Doğrulama Şeması:** Projede standart JWT kütüphanesi değil, **OpenIddict** kullanılmaktadır. Controller'larda yetkilendirme KESİNLİKLE `[Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme)]` şeklinde olmalıdır.

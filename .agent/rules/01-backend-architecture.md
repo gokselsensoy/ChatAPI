@@ -1,3 +1,9 @@
+---
+trigger: always_on
+glob:
+description:
+---
+
 # 1. BACKEND MİMARİ STANDARTLARI (CLEAN ARCHITECTURE, CQRS & DDD)
 
 - **Katmanlı Mimari:** Proje Clean Architecture prensiplerine uygundur. Domain katmanı asla dışarıya bağımlı olamaz.

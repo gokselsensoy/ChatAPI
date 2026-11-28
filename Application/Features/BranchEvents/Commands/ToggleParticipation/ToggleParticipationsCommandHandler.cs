@@ -1,11 +1,12 @@
+using Application.Exceptions;
+using Domain.Entities;
 using Domain.Repositories;
 using Domain.SeedWork;
-using Domain.Entities;
+using Hangfire;
 using MediatR;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Application.Exceptions;
 
 namespace Application.Features.BranchEvents.Commands.ToggleParticipation
 {
@@ -13,19 +14,25 @@ namespace Application.Features.BranchEvents.Commands.ToggleParticipation
     {
         private readonly IBranchEventRepository _eventRepository;
         private readonly IUnitOfWork _unitOfWork;
+        private readonly IBackgroundJobClient _backgroundJobClient;
 
-        public ToggleEventParticipationCommandHandler(IBranchEventRepository eventRepository, IUnitOfWork unitOfWork)
+        public ToggleEventParticipationCommandHandler(
+            IBranchEventRepository eventRepository,
+            IUnitOfWork unitOfWork,
+            IBackgroundJobClient backgroundJobClient)
         {
             _eventRepository = eventRepository;
             _unitOfWork = unitOfWork;
+            _backgroundJobClient = backgroundJobClient;
         }
 
         public async Task<bool> Handle(ToggleEventParticipationCommand request, CancellationToken cancellationToken)
         {
             var branchEvent = await _eventRepository.GetByIdWithParticipantsAsync(request.EventId, cancellationToken);
-            if (branchEvent == null) throw new NotFoundException("Etkinlik bulunamadı.");
+            if (branchEvent == null || branchEvent.IsDeleted)
+                throw new NotFoundException("Etkinlik bulunamadı.");
 
-            var participant = branchEvent.Participants.FirstOrDefault(p => p.UserId == request.UserId);
+            var participant = branchEvent.Participants.FirstOrDefault(p => p.UserId == request.UserId && !p.IsDeleted);
 
             if (participant == null)
             {
@@ -34,7 +41,13 @@ namespace Application.Features.BranchEvents.Commands.ToggleParticipation
             }
             else
             {
+                var existingJobId = participant.HangfireJobId;
                 participant.ToggleParticipation();
+
+                if (!participant.IsAttending && !string.IsNullOrEmpty(existingJobId))
+                {
+                    _backgroundJobClient.Delete(existingJobId);
+                }
             }
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);

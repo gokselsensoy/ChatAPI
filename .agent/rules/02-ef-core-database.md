@@ -1,3 +1,9 @@
+---
+trigger: always_on
+glob:
+description:
+---
+
 # 2. ENTITY FRAMEWORK CORE & VERİTABANI (POSTGRESQL/SUPABASE)
 
 - **ID Üretimi (KRİTİK):** Primary Key'ler (Id) daima `Guid` tipindedir ve Domain katmanında (`Guid.NewGuid()`) üretilir. Bu nedenle EF Core `Configuration` sınıflarında Id'ler için KESİNLİKLE `builder.Property(x => x.Id).ValueGeneratedNever();` kullanılmalıdır! (Aksi takdirde Supabase insert işlemlerinde Concurrency hatası fırlatır).

@@ -1,3 +1,9 @@
+---
+trigger: always_on
+glob:
+description:
+---
+
 # 5. YAPAY ZEKA (AI) DAVRANIŞ KURALLARI (STRICT)
 
 - **Eksik Kod Bırakma:** Kod üretirken `// ... existing code ...` veya `// ... diğer ayarlar ...` gibi geçiştirmeler yapma. Kodu çalıştığı haliyle, TAM blok olarak ver.
