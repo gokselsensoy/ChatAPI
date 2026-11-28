@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
 using System.Security.Claims;
 using Application.Features.ChatRooms.Queries.CheckUserRoomAccess;
+using Application.Features.ChatRooms.Commands.MarkChatRoomAsRead;
 using Application.Features.Users.Commands.UpdateUserLastSeen;
 using Domain.Exceptions;
 using Application.Features.ChatRooms.Commands.ToogleReaction;
@@ -145,6 +146,22 @@ namespace WebApi.Hubs
         public async Task LeaveRoomGroup(string roomId)
         {
             await Groups.RemoveFromGroupAsync(Context.ConnectionId, $"chatroom:{roomId}");
+        }
+
+        public async Task MarkRoomAsRead(string roomId)
+        {
+            if (!Guid.TryParse(roomId, out var roomGuid))
+                return;
+
+            var currentUser = await GetCurrentUserAsync();
+            if (currentUser == null)
+                return;
+
+            await _sender.Send(new MarkChatRoomAsReadCommand
+            {
+                RoomId = roomGuid,
+                UserId = currentUser.Id
+            }, Context.ConnectionAborted);
         }
 
         public async Task ToggleReaction(string messageId, string emoji)

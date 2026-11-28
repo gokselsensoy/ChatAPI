@@ -17,6 +17,7 @@ namespace Application.Mappings
                            opt => opt.MapFrom(src => src.SenderUser.UserName))
                 .ForMember(dest => dest.SenderRole, opt => opt.Ignore())
                 .ForMember(dest => dest.IsMine, opt => opt.Ignore())
+                .ForMember(dest => dest.IsUnread, opt => opt.Ignore())
                 .ForMember(dest => dest.ReplyToMessageId,
                            opt => opt.MapFrom(src => src.ReplyToMessageId))
                 .ForMember(dest => dest.ReplyToSenderUserId,

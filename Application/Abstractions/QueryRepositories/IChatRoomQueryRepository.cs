@@ -34,6 +34,7 @@ namespace Application.Abstractions.QueryRepositories
             RoomType roomType,
             PaginatedRequest pagination,
             Guid currentUserId,
+            DateTime? previousLastReadAt = null,
             CancellationToken cancellationToken = default);
     }
 }

@@ -102,7 +102,8 @@ namespace Domain.Entities
 
         public ChatRoomMessage AddMessage(Guid senderUserId, string message, ChatRoomMessage? replyToMessage = null)
         {
-            if (!ChatRoomUserMaps.Any(m => m.UserId == senderUserId))
+            var senderMap = ChatRoomUserMaps.FirstOrDefault(m => m.UserId == senderUserId);
+            if (senderMap == null)
                 throw new ChatRoomDomainException("Mesaj göndermek için önce odaya katılmalısınız.");
 
             Guid? replyToMessageId = null;
@@ -116,6 +117,7 @@ namespace Domain.Entities
 
             var chatMessage = ChatRoomMessage.Create(Id, senderUserId, message, replyToMessageId);
             Messages.Add(chatMessage);
+            senderMap.MarkAsRead();
             return chatMessage;
         }
 

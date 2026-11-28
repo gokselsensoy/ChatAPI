@@ -74,6 +74,10 @@ namespace Application.Features.ChatRooms.Queries.GetChatRoomMessages
                     throw new Exception("Bu sohbeti okumak için şubede check-in olmalısınız.");
             }
 
+            var previousLastReadAt = room.ChatRoomUserMaps
+                .FirstOrDefault(m => m.UserId == currentLocalUserId)
+                ?.LastReadAt;
+
             await _chatRoomRepository.MarkAsReadAsync(request.RoomId, currentLocalUserId, cancellationToken);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
@@ -83,6 +87,7 @@ namespace Application.Features.ChatRooms.Queries.GetChatRoomMessages
                 room.RoomType,
                 request,
                 currentLocalUserId,
+                previousLastReadAt,
                 cancellationToken);
         }
     }

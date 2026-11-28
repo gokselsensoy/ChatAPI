@@ -17,6 +17,12 @@ namespace Application.Features.ChatRooms.DTOs
         /// </summary>
         public bool IsMine { get; set; }
 
+        /// <summary>
+        /// GET /messages çağrısında LastReadAt güncellenmeden önceki son okunma zamanına göre
+        /// mesajın okunmamış (yeni) olup olmadığını belirtir.
+        /// </summary>
+        public bool IsUnread { get; set; }
+
         /// <summary>Şubede admin/marka sahibi ise "Admin", aksi halde "Müşteri".</summary>
         public string SenderRole { get; set; } = string.Empty;
 

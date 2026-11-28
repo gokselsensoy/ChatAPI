@@ -205,8 +205,7 @@ namespace Infrastructure.Persistence.QueryRepositories
                 .Select(x =>
                 {
                     var lastAt = x.LastMessage?.CreatedDate;
-                    var lastRead = x.LastReadAt;
-                    var hasNew = lastAt.HasValue && (!lastRead.HasValue || lastAt > lastRead);
+                    var hasNew = x.UnreadCount > 0;
 
                     return new ChatRoomDto
                     {
@@ -238,6 +237,7 @@ namespace Infrastructure.Persistence.QueryRepositories
             RoomType roomType,
             PaginatedRequest pagination,
             Guid currentUserId,
+            DateTime? previousLastReadAt = null,
             CancellationToken cancellationToken = default)
         {
             var query = _context.ChatRoomMessages
@@ -275,6 +275,8 @@ namespace Infrastructure.Persistence.QueryRepositories
             foreach (var item in items)
             {
                 item.IsMine = item.SenderUserId == currentUserId;
+                item.IsUnread = !item.IsMine
+                    && (!previousLastReadAt.HasValue || item.CreatedDate > previousLastReadAt.Value);
                 item.ReplyToIsMine = item.ReplyToSenderUserId.HasValue
                     && item.ReplyToSenderUserId.Value == currentUserId;
                 item.SenderRole = adminTagUserIds.Contains(item.SenderUserId) ? "Admin" : "Müşteri";
