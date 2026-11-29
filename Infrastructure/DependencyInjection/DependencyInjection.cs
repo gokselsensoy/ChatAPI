@@ -48,6 +48,9 @@ namespace Infrastructure.DependencyInjection
             services.AddScoped<IBranchEventQueryRepository, BranchEventQueryRepository>();
             services.AddScoped<IBranchEventRepository, BranchEventRepository>();
 
+            services.AddScoped<IBranchPollRepository, BranchPollRepository>();
+            services.AddScoped<IBranchPollQueryRepository, BranchPollQueryRepository>();
+
             services.AddScoped<IUserRepository, UserRepository>();
             services.AddScoped<IUserQueryRepository, UserQueryRepository>();
 

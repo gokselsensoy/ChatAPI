@@ -84,6 +84,9 @@ namespace Infrastructure.Persistence.Context
         public DbSet<Branch> Branches { get; set; }
         public DbSet<BranchEvent> BranchEvents { get; set; }
         public DbSet<BranchEventParticipant> BranchEventParticipants { get; set; }
+        public DbSet<BranchPoll> BranchPolls { get; set; }
+        public DbSet<BranchPollOption> BranchPollOptions { get; set; }
+        public DbSet<BranchPollVote> BranchPollVotes { get; set; }
         public DbSet<User> Users { get; set; }
         public DbSet<UserLocation> UserLocations { get; set; }
         public DbSet<CheckInHistory> CheckInHistories { get; set; }
