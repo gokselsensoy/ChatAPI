@@ -21,6 +21,14 @@ namespace Application.Features.BranchEvents.Queries.GetBranchEvents
             _repository = repository;
         }
 
+        private static int GetStatusSortOrder(string status) => status switch
+        {
+            "live" => 0,
+            "upcoming" => 1,
+            "ended" => 2,
+            _ => 3
+        };
+
         private static string ExtractInitials(User user)
         {
             var fullName = $"{user.FirstName} {user.LastName}".Trim();
@@ -111,7 +119,10 @@ namespace Application.Features.BranchEvents.Queries.GetBranchEvents
                 dtos.Add(dto);
             }
 
-            return dtos;
+            return dtos
+                .OrderBy(d => GetStatusSortOrder(d.Status))
+                .ThenByDescending(d => d.StartDate)
+                .ToList();
         }
     }
 }
