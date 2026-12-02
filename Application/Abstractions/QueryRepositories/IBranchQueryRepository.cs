@@ -12,6 +12,7 @@ namespace Application.Abstractions.QueryRepositories
         Task<PaginatedResponse<BranchDto>> GetBranchesByBrandIdAsync(
             Guid brandId,
             PaginatedRequest pagination,
+            string? searchTerm = null,
             CancellationToken cancellationToken = default);
 
         Task<NearbyBranchesResponse> GetNearbyBranchesAsync(

@@ -8,5 +8,6 @@ namespace Application.Features.Branchs.Queries.GetBranchesByBrandId
     public class GetBranchesByBrandIdQuery : PaginatedRequest, IRequest<PaginatedResponse<BranchDto>>
     {
         public Guid BrandId { get; set; }
+        public string? SearchTerm { get; set; }
     }
 }

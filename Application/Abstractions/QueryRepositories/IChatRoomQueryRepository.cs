@@ -9,6 +9,7 @@ namespace Application.Abstractions.QueryRepositories
         Task<List<ChatRoomDto>> GetPublicRoomsByBranchIdAsync(
             Guid branchId,
             Guid currentUserId,
+            string? searchTerm = null,
             CancellationToken cancellationToken = default);
 
         Task<List<ChatRoomDto>> GetPrivateInboxAsync(
@@ -35,6 +36,20 @@ namespace Application.Abstractions.QueryRepositories
             PaginatedRequest pagination,
             Guid currentUserId,
             DateTime? previousLastReadAt = null,
+            CancellationToken cancellationToken = default);
+
+        Task<PaginatedResponse<ChatRoomMessageDto>> SearchMessagesForAdminAsync(
+            Guid roomId,
+            Guid branchId,
+            Guid currentUserId,
+            string? searchTerm,
+            Guid? senderUserId,
+            PaginatedRequest pagination,
+            CancellationToken cancellationToken = default);
+
+        Task<List<ChatRoomSearchUserDto>> SearchUsersInRoomForAdminAsync(
+            Guid roomId,
+            string? query,
             CancellationToken cancellationToken = default);
     }
 }

@@ -76,6 +76,13 @@ namespace Application.Features.ChatRooms.Commands.SendMessage
             if (room.RequiresCheckInForMessaging)
                 await EnsureUserAtBranchOrAdminAsync(request.SenderUserId, room.BranchId, cancellationToken);
 
+            if (room.RoomType == RoomType.Public
+                && !room.ChatRoomUserMaps.Any(m => m.UserId == request.SenderUserId)
+                && await _branchQueryRepository.CanUserManageBranchAsync(request.SenderUserId, room.BranchId, cancellationToken))
+            {
+                room.JoinPublicRoomAsAdmin(request.SenderUserId);
+            }
+
             var replyTo = await ResolveReplyToAsync(request.ReplyToMessageId, room.Id, cancellationToken);
             var message = room.AddMessage(request.SenderUserId, request.Message, replyTo);
 

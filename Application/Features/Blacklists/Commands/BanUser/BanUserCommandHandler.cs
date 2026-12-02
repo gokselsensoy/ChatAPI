@@ -41,8 +41,29 @@ namespace Application.Features.Blacklists.Commands.BanUser
             if (!await _branchQueryRepository.CanUserManageBranchAsync(request.ActingUserId, request.BranchId, cancellationToken))
                 throw new UnauthorizedAccessException("Bu şube için kullanıcıyı uzaklaştırma yetkiniz yok.");
 
-            var blacklist = Blacklist.Create(request.UserId, request.BranchId, request.Reason, request.FinishTime);
-            _blacklistRepo.Add(blacklist);
+            if (request.UserId == request.ActingUserId)
+                throw new InvalidOperationException("Kendinizi şubeden yasaklayamazsınız.");
+
+            var privilegedUserIds = await _branchQueryRepository.GetBranchPrivilegedUserIdsAsync(request.BranchId, cancellationToken);
+            if (privilegedUserIds.Contains(request.UserId))
+                throw new InvalidOperationException("Marka sahibi veya şube yöneticileri yasaklanamaz.");
+
+            var existingActiveBan = await _blacklistRepo.GetAsync(
+                b => b.UserId == request.UserId
+                    && b.BranchId == request.BranchId
+                    && !b.IsDeleted
+                    && (b.FinishTime == null || b.FinishTime > DateTime.UtcNow),
+                cancellationToken);
+
+            if (existingActiveBan != null)
+            {
+                existingActiveBan.UpdateBan(request.Reason, request.FinishTime);
+            }
+            else
+            {
+                var blacklist = Blacklist.Create(request.UserId, request.BranchId, request.Reason, request.FinishTime);
+                _blacklistRepo.Add(blacklist);
+            }
 
             var location = await _locationRepo.GetAsync(l => l.UserId == request.UserId && l.BranchId == request.BranchId, cancellationToken);
             if (location != null)

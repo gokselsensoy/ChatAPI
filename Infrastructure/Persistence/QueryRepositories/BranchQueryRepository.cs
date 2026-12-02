@@ -41,13 +41,25 @@ namespace Infrastructure.Persistence.QueryRepositories
         public async Task<PaginatedResponse<BranchDto>> GetBranchesByBrandIdAsync(
             Guid brandId,
             PaginatedRequest pagination,
+            string? searchTerm = null,
             CancellationToken cancellationToken = default)
         {
             // 1. Query'yi Branch Entity'si üzerinden kuruyoruz (ProjectTo SİLİNDİ)
             var query = _context.Branches
                 .AsNoTracking()
-                .Where(b => b.BrandId == brandId)
-                .OrderBy(b => b.Name);
+                .Where(b => b.BrandId == brandId && !b.IsDeleted);
+
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                var pattern = $"%{searchTerm.Trim()}%";
+                query = query.Where(b =>
+                    EF.Functions.ILike(b.Name, pattern) ||
+                    EF.Functions.ILike(b.Address.City, pattern) ||
+                    EF.Functions.ILike(b.Address.District, pattern) ||
+                    EF.Functions.ILike(b.Address.Street, pattern));
+            }
+
+            query = query.OrderBy(b => b.Name);
 
             // 2. Sayfalama ve Count işlemleri (Veritabanında yapılıyor)
             var count = await query.CountAsync(cancellationToken);

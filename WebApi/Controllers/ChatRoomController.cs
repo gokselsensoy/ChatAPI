@@ -1,19 +1,27 @@
 ﻿using Application.Features.ChatRooms.Commands.ClearChatHistory;
+using Application.Features.ChatRooms.Commands.CreateBranchPublicChatRoom;
 using Application.Features.ChatRooms.Commands.CreateChatRoom;
 using Application.Features.ChatRooms.Commands.CreateGroupRoom;
+using Application.Features.ChatRooms.Commands.DeleteChatMessage;
+using Application.Features.ChatRooms.Commands.DeleteUserChatMessages;
 using Application.Features.ChatRooms.Commands.JoinChatRoom;
 using Application.Features.ChatRooms.Commands.LeaveChatRoom;
 using Application.Features.ChatRooms.Commands.SendMessage;
 using Application.Features.ChatRooms.Commands.ToggleChatMute;
+using Application.Features.ChatRooms.Commands.UpdateChatRoom;
 using Application.Features.ChatRooms.DTOs;
+using Application.Features.ChatRooms.Queries.GetBranchPublicRoomsForAdmin;
 using Application.Features.ChatRooms.Queries.GetChatRoomMembers;
 using Application.Features.ChatRooms.Queries.GetChatRoomMessages;
 using Application.Features.ChatRooms.Queries.GetGroupInbox;
 using Application.Features.ChatRooms.Queries.GetPrivateInbox;
 using Application.Features.ChatRooms.Queries.GetPublicRoomsByBranch;
+using Application.Features.ChatRooms.Queries.SearchChatRoomMessages;
+using Application.Features.ChatRooms.Queries.SearchChatRoomUsers;
 using Application.Features.Users.DTOs;
 using Application.Features.Users.Queries.GetMyProfile;
 using Application.Shared.Pagination;
+using Application.Shared.Results;
 using Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -25,15 +33,11 @@ using System.Security.Claims;
 namespace WebApi.Controllers
 {
     [Authorize(AuthenticationSchemes = OpenIddictValidationAspNetCoreDefaults.AuthenticationScheme)]
-    [ApiController]
     [Route("api/chatrooms")]
-    public class ChatRoomController : ControllerBase
+    public class ChatRoomController : ApiControllerBase
     {
-        private readonly ISender _sender;
-
-        public ChatRoomController(ISender sender)
+        public ChatRoomController(ISender sender) : base(sender)
         {
-            _sender = sender;
         }
 
         [HttpGet("public")]
@@ -45,6 +49,72 @@ namespace WebApi.Controllers
 
             var rooms = await _sender.Send(new GetPublicRoomsByBranchQuery { UserId = user.Id }, cancellationToken);
             return Ok(rooms);
+        }
+
+        /// <summary>
+        /// Şube yöneticisi / marka sahibi için check-in zorunluluğu olmadan seçili şubedeki public odaları listeler.
+        /// </summary>
+        [HttpGet("branch/{branchId:guid}/public")]
+        [ProducesResponseType(typeof(Result<List<ChatRoomDto>>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> GetPublicRoomsByBranchForAdmin(
+            Guid branchId,
+            [FromQuery] string? searchTerm,
+            CancellationToken cancellationToken)
+        {
+            var actingUserId = await GetCurrentUserIdAsync(cancellationToken);
+
+            var rooms = await _sender.Send(new GetBranchPublicRoomsForAdminQuery
+            {
+                BranchId = branchId,
+                ActingUserId = actingUserId,
+                SearchTerm = searchTerm
+            }, cancellationToken);
+
+            return Ok(Result<List<ChatRoomDto>>.Ok(rooms));
+        }
+
+        /// <summary>
+        /// Şube yöneticisi / marka sahibi için check-in zorunluluğu olmadan seçili şubeye yeni public sohbet odası oluşturur.
+        /// </summary>
+        [HttpPost("branch/{branchId:guid}/public")]
+        [ProducesResponseType(typeof(Result<Guid>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> CreatePublicRoomForBranchAsAdmin(
+            Guid branchId,
+            [FromBody] CreateBranchPublicChatRoomRequest request,
+            CancellationToken cancellationToken)
+        {
+            var actingUserId = await GetCurrentUserIdAsync(cancellationToken);
+
+            var roomId = await _sender.Send(new CreateBranchPublicChatRoomCommand
+            {
+                BranchId = branchId,
+                ActingUserId = actingUserId,
+                Name = request.Name
+            }, cancellationToken);
+
+            return Ok(Result<Guid>.Ok(roomId));
+        }
+
+        /// <summary>
+        /// Şube yöneticisi / marka sahibi için sohbet odasının adını günceller.
+        /// </summary>
+        [HttpPut("{roomId:guid}")]
+        [ProducesResponseType(typeof(Result<UpdateChatRoomResult>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> UpdateRoom(
+            Guid roomId,
+            [FromBody] UpdateChatRoomRequest request,
+            CancellationToken cancellationToken)
+        {
+            var actingUserId = await GetCurrentUserIdAsync(cancellationToken);
+
+            var result = await _sender.Send(new UpdateChatRoomCommand
+            {
+                RoomId = roomId,
+                ActingUserId = actingUserId,
+                Name = request.Name
+            }, cancellationToken);
+
+            return Ok(Result<UpdateChatRoomResult>.Ok(result));
         }
 
         /// <summary>
@@ -188,6 +258,55 @@ namespace WebApi.Controllers
         }
 
         /// <summary>
+        /// Şube yöneticisi / marka sahibi için oda içi mesaj arama veya belirli kullanıcının mesajlarını listeleme.
+        /// </summary>
+        [HttpGet("{roomId:guid}/messages/search")]
+        [ProducesResponseType(typeof(Result<PaginatedResponse<ChatRoomMessageDto>>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> SearchMessagesForAdmin(
+            Guid roomId,
+            [FromQuery] PaginatedRequest pagination,
+            [FromQuery] string? searchTerm = null,
+            [FromQuery] Guid? senderUserId = null,
+            CancellationToken cancellationToken = default)
+        {
+            var actingUserId = await GetCurrentUserIdAsync(cancellationToken);
+
+            var result = await _sender.Send(new SearchChatRoomMessagesQuery
+            {
+                RoomId = roomId,
+                ActingUserId = actingUserId,
+                SearchTerm = searchTerm,
+                SenderUserId = senderUserId,
+                PageNumber = pagination.PageNumber,
+                PageSize = pagination.PageSize
+            }, cancellationToken);
+
+            return Ok(Result<PaginatedResponse<ChatRoomMessageDto>>.Ok(result));
+        }
+
+        /// <summary>
+        /// Şube yöneticisi / marka sahibi için odada mesaj yazmış kullanıcıları arar.
+        /// </summary>
+        [HttpGet("{roomId:guid}/users/search")]
+        [ProducesResponseType(typeof(Result<List<ChatRoomSearchUserDto>>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> SearchUsersInRoomForAdmin(
+            Guid roomId,
+            [FromQuery] string? query = null,
+            CancellationToken cancellationToken = default)
+        {
+            var actingUserId = await GetCurrentUserIdAsync(cancellationToken);
+
+            var users = await _sender.Send(new SearchChatRoomUsersQuery
+            {
+                RoomId = roomId,
+                ActingUserId = actingUserId,
+                Query = query
+            }, cancellationToken);
+
+            return Ok(Result<List<ChatRoomSearchUserDto>>.Ok(users));
+        }
+
+        /// <summary>
         /// Public / Group / Private odaya mesaj gönderir.
         /// WhatsApp tarzı yanıt için body'de replyToMessageId verin (aynı oda, kendi mesajı dahil).
         /// SignalR ReceiveMessage: gönderene isMine=true, diğerlerine isMine=false.
@@ -209,6 +328,53 @@ namespace WebApi.Controllers
             });
 
             return CreatedAtAction(nameof(GetMessages), new { roomId = roomId }, messageDto);
+        }
+
+        /// <summary>
+        /// Şube yöneticisi / marka sahibi için odadaki tek bir mesajı siler (soft-delete) ve SignalR MessageDeleted yayınlar.
+        /// </summary>
+        [HttpDelete("{roomId:guid}/messages/{messageId:guid}")]
+        [ProducesResponseType(typeof(Result<bool>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> DeleteMessage(
+            Guid roomId,
+            Guid messageId,
+            CancellationToken cancellationToken)
+        {
+            var actingUserId = await GetCurrentUserIdAsync(cancellationToken);
+
+            var deleted = await _sender.Send(new DeleteChatMessageCommand
+            {
+                RoomId = roomId,
+                MessageId = messageId,
+                ActingUserId = actingUserId
+            }, cancellationToken);
+
+            return Ok(Result<bool>.Ok(deleted));
+        }
+
+        /// <summary>
+        /// Şube yöneticisi / marka sahibi için belirtilen kullanıcının yalnızca bu odadaki tüm mesajlarını siler ve SignalR UserMessagesDeleted yayınlar.
+        /// </summary>
+        [HttpDelete("{roomId:guid}/users/{userId:guid}/messages")]
+        [ProducesResponseType(typeof(Result<DeleteUserChatMessagesResponse>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> DeleteUserMessagesInRoom(
+            Guid roomId,
+            Guid userId,
+            CancellationToken cancellationToken)
+        {
+            var actingUserId = await GetCurrentUserIdAsync(cancellationToken);
+
+            var deletedCount = await _sender.Send(new DeleteUserChatMessagesCommand
+            {
+                RoomId = roomId,
+                TargetUserId = userId,
+                ActingUserId = actingUserId
+            }, cancellationToken);
+
+            return Ok(Result<DeleteUserChatMessagesResponse>.Ok(new DeleteUserChatMessagesResponse
+            {
+                DeletedCount = deletedCount
+            }));
         }
 
         /// <summary>Çok kişilik Group (geo'lu) odası.</summary>
@@ -266,5 +432,20 @@ namespace WebApi.Controllers
     public class ToggleChatMuteResponse
     {
         public bool IsMuted { get; set; }
+    }
+
+    public class CreateBranchPublicChatRoomRequest
+    {
+        public string Name { get; set; } = string.Empty;
+    }
+
+    public class UpdateChatRoomRequest
+    {
+        public string Name { get; set; } = string.Empty;
+    }
+
+    public class DeleteUserChatMessagesResponse
+    {
+        public int DeletedCount { get; set; }
     }
 }

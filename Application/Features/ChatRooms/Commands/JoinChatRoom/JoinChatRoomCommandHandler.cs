@@ -49,17 +49,19 @@ namespace Application.Features.ChatRooms.Commands.JoinChatRoom
             if (isBanned)
                 throw new UnauthorizedAccessException("Bu şubedeki sohbetlere katılmanız engellenmiştir.");
 
-            // YENİ EKLENEN KISIM: Kullanıcının anlık konumunu bul
-            var currentLocation = await _userLocationQueryRepo.GetAsync(ul => ul.UserId == realUserId, cancellationToken);
-            if (currentLocation == null)
+            var canManageBranch = await _branchQueryRepository.CanUserManageBranchAsync(realUserId, room.BranchId, cancellationToken);
+            if (canManageBranch && room.RoomType == RoomType.Public)
             {
-                var canManageBranch = await _branchQueryRepository.CanUserManageBranchAsync(realUserId, room.BranchId, cancellationToken);
-                if (!canManageBranch)
-                    throw new UnauthorizedAccessException("Bu odaya katılmak için önce bir şubeye check-in yapmalısınız.");
+                room.JoinPublicRoomAsAdmin(realUserId);
             }
+            else
+            {
+                var currentLocation = await _userLocationQueryRepo.GetAsync(ul => ul.UserId == realUserId, cancellationToken);
+                if (currentLocation == null)
+                    throw new UnauthorizedAccessException("Bu odaya katılmak için önce bir şubeye check-in yapmalısınız.");
 
-            // 1. İşlemi Yap (Artık yeni Domain metodumuzu ve DB'den gelen BranchId'yi kullanıyoruz)
-            room.JoinPublicRoom(realUserId, currentLocation?.BranchId ?? room.BranchId);
+                room.JoinPublicRoom(realUserId, currentLocation.BranchId);
+            }
 
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 

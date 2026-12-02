@@ -24,6 +24,7 @@ namespace Application.Features.Branchs.Queries.GetBranchesByBrandId
             return await _branchQueryRepository.GetBranchesByBrandIdAsync(
                 request.BrandId,
                 request, // Sayfalama parametreleri için request'in kendisini yolluyoruz
+                request.SearchTerm,
                 cancellationToken
             );
         }

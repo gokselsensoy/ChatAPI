@@ -21,8 +21,10 @@ namespace Infrastructure.Persistence.QueryRepositories
         {
             // O şubede, kullanıcının bitiş tarihi gelmemiş (aktif) bir banı var mı?
             return await _context.Set<Blacklist>()
+                .AsNoTracking()
                 .AnyAsync(b => b.UserId == userId &&
                                b.BranchId == branchId &&
+                               !b.IsDeleted &&
                                (b.FinishTime == null || b.FinishTime > DateTime.UtcNow),
                           cancellationToken);
         }

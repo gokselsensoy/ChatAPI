@@ -59,6 +59,17 @@ namespace Domain.Entities
             AddUserInternal(userId);
         }
 
+        public void JoinPublicRoomAsAdmin(Guid userId)
+        {
+            if (userId == Guid.Empty)
+                throw new ChatRoomDomainException("Kullanıcı ID geçersiz.");
+
+            if (RoomType != RoomType.Public)
+                throw new ChatRoomDomainException("Yalnızca herkese açık odalara yönetici olarak doğrudan katılabilirsiniz.");
+
+            AddUserInternal(userId);
+        }
+
         public void JoinViaInvite(Guid userId, Guid userCurrentBranchId)
         {
             if (BranchId != userCurrentBranchId)

@@ -19,17 +19,19 @@ namespace Application.Mappings
                 .ForMember(dest => dest.IsMine, opt => opt.Ignore())
                 .ForMember(dest => dest.IsUnread, opt => opt.Ignore())
                 .ForMember(dest => dest.ReplyToMessageId,
-                           opt => opt.MapFrom(src => src.ReplyToMessageId))
+                           opt => opt.MapFrom(src => src.ReplyToMessage != null && !src.ReplyToMessage.IsDeleted
+                               ? src.ReplyToMessageId
+                               : null))
                 .ForMember(dest => dest.ReplyToSenderUserId,
-                           opt => opt.MapFrom(src => src.ReplyToMessage != null
+                           opt => opt.MapFrom(src => src.ReplyToMessage != null && !src.ReplyToMessage.IsDeleted
                                ? (Guid?)src.ReplyToMessage.SenderUserId
                                : null))
                 .ForMember(dest => dest.ReplyToSenderUserName,
-                           opt => opt.MapFrom(src => src.ReplyToMessage != null
+                           opt => opt.MapFrom(src => src.ReplyToMessage != null && !src.ReplyToMessage.IsDeleted
                                ? src.ReplyToMessage.SenderUser.UserName
                                : null))
                 .ForMember(dest => dest.ReplyToMessage,
-                           opt => opt.MapFrom(src => src.ReplyToMessage != null
+                           opt => opt.MapFrom(src => src.ReplyToMessage != null && !src.ReplyToMessage.IsDeleted
                                ? src.ReplyToMessage.Message
                                : null))
                 .ForMember(dest => dest.ReplyToIsMine, opt => opt.Ignore())

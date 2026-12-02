@@ -101,20 +101,24 @@ namespace WebApi.Controllers
         }
 
         /// <summary>
-        /// Belirtilen BrandId'ye ait tüm şubeleri sayfalı olarak listeler.
+        /// Belirtilen BrandId'ye ait tüm şubeleri sayfalı olarak listeler. Opsiyonel searchTerm ile şube adı veya adresine göre filtreler.
         /// </summary>
         /// <remarks>
-        /// Rota: GET /api/brands/{brandId}/branches?PageNumber=1&PageSize=10
+        /// Rota: GET /api/branches/brands/{brandId}?PageNumber=1&amp;PageSize=10&amp;searchTerm=kadikoy
         /// </remarks>
         [HttpGet("brands/{brandId:guid}")]
         [ProducesResponseType(typeof(PaginatedResponse<BranchDto>), StatusCodes.Status200OK)]
-        public async Task<IActionResult> GetByBrandId(Guid brandId, [FromQuery] PaginatedRequest pagination)
+        public async Task<IActionResult> GetByBrandId(
+            Guid brandId,
+            [FromQuery] PaginatedRequest pagination,
+            [FromQuery] string? searchTerm = null)
         {
             var query = new GetBranchesByBrandIdQuery
             {
                 BrandId = brandId,
                 PageNumber = pagination.PageNumber,
-                PageSize = pagination.PageSize
+                PageSize = pagination.PageSize,
+                SearchTerm = searchTerm
             };
 
             var result = await _sender.Send(query);

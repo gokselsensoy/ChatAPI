@@ -33,6 +33,16 @@ namespace Infrastructure.Persistence.Repositories
                 .FirstOrDefaultAsync(m => m.Id == messageId && !m.IsDeleted, cancellationToken);
         }
 
+        public async Task<List<ChatRoomMessage>> GetMessagesByRoomAndSenderAsync(
+            Guid roomId,
+            Guid senderUserId,
+            CancellationToken cancellationToken = default)
+        {
+            return await _context.ChatRoomMessages
+                .Where(m => m.ChatRoomId == roomId && m.SenderUserId == senderUserId && !m.IsDeleted)
+                .ToListAsync(cancellationToken);
+        }
+
         public async Task<List<ChatRoom>> GetRoomsByUserAndBranchAsync(Guid userId, Guid branchId, CancellationToken cancellationToken = default)
         {
             return await _context.ChatRooms

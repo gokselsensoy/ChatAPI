@@ -75,5 +75,14 @@ namespace Domain.Entities
                 Reactions.Remove(reaction);
             }
         }
+
+        public void SetDeleted()
+        {
+            if (IsDeleted)
+                return;
+
+            IsDeleted = true;
+            UpdatedDate = DateTime.UtcNow;
+        }
     }
 }

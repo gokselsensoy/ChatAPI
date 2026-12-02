@@ -35,7 +35,8 @@ namespace Application.Features.ChatRooms.Queries.GetPublicRoomsByBranch
             var rooms = await _chatRoomQueryRepository.GetPublicRoomsByBranchIdAsync(
                 currentLocation.BranchId,
                 request.UserId,
-                cancellationToken);
+                searchTerm: null,
+                cancellationToken: cancellationToken);
 
             await PresenceEnrichment.ApplyOnlineMemberCountsAsync(
                 rooms,

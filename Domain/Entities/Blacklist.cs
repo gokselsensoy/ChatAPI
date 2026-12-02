@@ -31,6 +31,13 @@ namespace Domain.Entities
             FinishTime = newFinishTime;
         }
 
+        public void UpdateBan(string reason, DateTime? newFinishTime)
+        {
+            Reason = reason;
+            FinishTime = newFinishTime;
+            UpdatedDate = DateTime.UtcNow;
+        }
+
         // Banı anında kaldırma (Geçmişte kalmasını sağlayarak inaktif yapıyoruz)
         // Veya alternatif olarak doğrudan veritabanından silebilirsin, ama log/geçmiş 
         // tutmak istiyorsan FinishTime'ı şu ana çekmek en mantıklısıdır.
