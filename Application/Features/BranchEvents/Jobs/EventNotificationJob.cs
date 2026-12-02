@@ -1,6 +1,7 @@
 using Application.Abstractions.Services;
 using Domain.Repositories;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -23,41 +24,62 @@ namespace Application.Features.BranchEvents.Jobs
             _pushNotificationService = pushNotificationService;
         }
 
-        // Hangfire tam saati geldiğinde bu metodu parametrelerle çağıracak
         public async Task SendReminderAsync(Guid userId, Guid eventId)
         {
-            // 1. Etkinlik bilgilerini getir
-            var branchEvent = await _eventRepository.GetByIdAsync(eventId, CancellationToken.None);
-            if (branchEvent == null) return;
+            var branchEvent = await _eventRepository.GetByIdWithParticipantsAsync(eventId, CancellationToken.None);
+            if (branchEvent == null || branchEvent.IsDeleted)
+                return;
 
-            // 2. Kullanıcının cihaz token nesnesini getir
-            var userDevice = await _deviceTokenRepository.GetByIdAsync(userId, CancellationToken.None);
-            if (userDevice == null || string.IsNullOrEmpty(userDevice.Token)) return;
+            var endDateUtc = branchEvent.EndDate.Kind == DateTimeKind.Utc
+                ? branchEvent.EndDate
+                : DateTime.SpecifyKind(branchEvent.EndDate, DateTimeKind.Utc);
 
-            // 3. Bildirim içeriğini hazırla
+            if (endDateUtc <= DateTime.UtcNow)
+                return;
+
+            var participant = branchEvent.Participants
+                .FirstOrDefault(p => p.UserId == userId && !p.IsDeleted);
+
+            if (participant == null || !participant.IsAttending || !participant.IsReminderSet)
+                return;
+
+            var tokens = await _deviceTokenRepository.GetActiveTokensByUserIdsAsync(
+                new[] { userId },
+                CancellationToken.None);
+
+            if (tokens.Count == 0)
+                return;
+
+            var startDateUtc = branchEvent.StartDate.Kind == DateTimeKind.Utc
+                ? branchEvent.StartDate
+                : DateTime.SpecifyKind(branchEvent.StartDate, DateTimeKind.Utc);
+
+            var remainingMinutes = (int)Math.Round((startDateUtc - DateTime.UtcNow).TotalMinutes);
+
             string title = "Etkinlik Başlamak Üzere! ⏰";
-            string body = $"'{branchEvent.Title}' etkinliği 1 saat sonra başlıyor. Yerin hazır mı?";
-
-            // 4. Eski dataPayload satırını tamamen sildik, sadece Dictionary olanı kullanıyoruz:
-            var dataPayload = new Dictionary<string, string>
+            string body = remainingMinutes switch
             {
-                { "EventId", branchEvent.Id.ToString() },
-                { "Route", "BranchEventsScreen" }
+                <= 1 => $"'{branchEvent.Title}' etkinliği başlamak üzere. Yerin hazır mı?",
+                < 55 => $"'{branchEvent.Title}' etkinliği {remainingMinutes} dakika sonra başlıyor. Yerin hazır mı?",
+                _ => $"'{branchEvent.Title}' etkinliği 1 saat sonra başlıyor. Yerin hazır mı?"
             };
 
-            // 5. Verileri PushMessage nesnesine dönüştür
             var pushMessage = new PushMessage
             {
                 Title = title,
                 Body = body,
-                Data = dataPayload // Sınıfınızda adı farklıysa (örn: CustomData) burayı güncelleyin
+                Data = new Dictionary<string, string>
+                {
+                    ["type"] = "event_reminder",
+                    ["eventId"] = branchEvent.Id.ToString(),
+                    ["branchId"] = branchEvent.BranchId.ToString()
+                }
             };
 
-            // 6. Token'ı bir listeye sararak metodu çağır
             await _pushNotificationService.SendToTokensAsync(
-                new List<string> { userDevice.Token },
-                pushMessage
-            );
+                tokens,
+                pushMessage,
+                CancellationToken.None);
         }
     }
 }
