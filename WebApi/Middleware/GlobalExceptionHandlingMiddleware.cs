@@ -1,6 +1,7 @@
 ﻿using Application.Exceptions;
 using Domain.Exceptions;
 using FluentValidation;
+using Microsoft.Extensions.Hosting;
 using System.Net;
 using System.Text.Json;
 
@@ -9,10 +10,14 @@ namespace WebApi.Middleware
     public class GlobalExceptionHandlingMiddleware : IMiddleware
     {
         private readonly ILogger<GlobalExceptionHandlingMiddleware> _logger;
+        private readonly IHostEnvironment _environment;
 
-        public GlobalExceptionHandlingMiddleware(ILogger<GlobalExceptionHandlingMiddleware> logger)
+        public GlobalExceptionHandlingMiddleware(
+            ILogger<GlobalExceptionHandlingMiddleware> logger,
+            IHostEnvironment environment)
         {
             _logger = logger;
+            _environment = environment;
         }
 
         public async Task InvokeAsync(HttpContext context, RequestDelegate next)
@@ -28,7 +33,7 @@ namespace WebApi.Middleware
             }
         }
 
-        private static Task HandleExceptionAsync(HttpContext context, Exception exception)
+        private Task HandleExceptionAsync(HttpContext context, Exception exception)
         {
             HttpStatusCode statusCode;
             object response;
@@ -69,11 +74,14 @@ namespace WebApi.Middleware
 
                 default:
                     statusCode = HttpStatusCode.InternalServerError; // 500
+                    var detail = _environment.IsDevelopment()
+                        ? exception.InnerException?.Message ?? exception.Message
+                        : "Beklenmeyen bir sunucu hatası oluştu.";
                     response = new
                     {
                         title = "An unexpected error occurred.",
                         status = (int)statusCode,
-                        detail = exception.Message // Sadece Development'ta gösterilmeli
+                        detail
                     };
                     break;
             }

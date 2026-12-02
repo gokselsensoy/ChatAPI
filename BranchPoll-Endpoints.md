@@ -48,7 +48,7 @@ Tüm endpoint'ler `[Authorize(AuthenticationSchemes = OpenIddictValidationAspNet
 - **HTTP Metodu:** `POST`
 - **Route:** `/api/branchpolls/branch/{branchId}`
 - **Yetki:** Marka sahibi veya ilgili şubenin atanmış yöneticisi (`CanUserManageBranchAsync`)
-- **Request Payload (`CreateBranchPollCommand`):**
+- **Request Payload (`CreateBranchPollCommand`):** (`subtitle` opsiyoneldir, boş veya `null` gönderilebilir)
 ```json
 {
   "categoryLabel": "SIRADAKİ ŞARKI",

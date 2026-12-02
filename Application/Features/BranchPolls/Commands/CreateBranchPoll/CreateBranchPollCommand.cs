@@ -15,7 +15,7 @@ namespace Application.Features.BranchPolls.Commands.CreateBranchPoll
 
         public string CategoryLabel { get; set; } = string.Empty;
         public string Question { get; set; } = string.Empty;
-        public string Subtitle { get; set; } = string.Empty;
+        public string? Subtitle { get; set; }
         public int DurationInMinutes { get; set; }
         public bool IsProximityVerified { get; set; } = true;
         public List<string> Options { get; set; } = new();

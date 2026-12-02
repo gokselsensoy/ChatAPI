@@ -29,7 +29,7 @@ namespace Domain.Entities
             Guid branchId,
             string categoryLabel,
             string question,
-            string subtitle,
+            string? subtitle,
             DateTime closesAt,
             bool isProximityVerified,
             IEnumerable<string> optionLabels)
