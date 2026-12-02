@@ -37,6 +37,7 @@ Tüm yeni Admin ChatRoom endpoint'leri `ApiControllerBase` üzerinden OpenIddict
 ## 2. Şubede Yeni Public Sohbet Odası Oluştur (Admin)
 **Endpoint:** `POST /api/chatrooms/branch/{branchId}/public`  
 **Yetki:** Marka Sahibi veya Şube Yöneticisi (`CanUserManageBranchAsync`)  
+**Açıklama:** Yeni bir `Public` oda oluşturur, oluşturan yöneticiyi üye yapar ve `branch:{branchId}` SignalR grubuna `BranchPublicRoomCreated` (`ChatRoomDto`) yayınlar.  
 **Request Body:**
 ```json
 {

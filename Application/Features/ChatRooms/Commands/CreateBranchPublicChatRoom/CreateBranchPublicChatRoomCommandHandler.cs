@@ -1,4 +1,6 @@
 using Application.Abstractions.QueryRepositories;
+using Application.Abstractions.Services;
+using Application.Features.ChatRooms.DTOs;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Repositories;
@@ -12,15 +14,21 @@ namespace Application.Features.ChatRooms.Commands.CreateBranchPublicChatRoom
         private readonly IBranchQueryRepository _branchQueryRepository;
         private readonly IChatRoomRepository _chatRoomRepository;
         private readonly IUnitOfWork _unitOfWork;
+        private readonly INotificationService _notificationService;
+        private readonly IPresenceService _presenceService;
 
         public CreateBranchPublicChatRoomCommandHandler(
             IBranchQueryRepository branchQueryRepository,
             IChatRoomRepository chatRoomRepository,
-            IUnitOfWork unitOfWork)
+            IUnitOfWork unitOfWork,
+            INotificationService notificationService,
+            IPresenceService presenceService)
         {
             _branchQueryRepository = branchQueryRepository;
             _chatRoomRepository = chatRoomRepository;
             _unitOfWork = unitOfWork;
+            _notificationService = notificationService;
+            _presenceService = presenceService;
         }
 
         public async Task<Guid> Handle(
@@ -44,6 +52,26 @@ namespace Application.Features.ChatRooms.Commands.CreateBranchPublicChatRoom
 
             _chatRoomRepository.Add(chatRoom);
             await _unitOfWork.SaveChangesAsync(cancellationToken);
+
+            var onlineMap = _presenceService.GetOnlineStatus(new[] { request.ActingUserId });
+            var isCreatorOnline = onlineMap.TryGetValue(request.ActingUserId, out var online) && online;
+
+            var createdRoomDto = new ChatRoomDto
+            {
+                Id = chatRoom.Id,
+                Name = chatRoom.Name,
+                RoomType = chatRoom.RoomType.ToString(),
+                BranchId = chatRoom.BranchId,
+                MemberCount = 1,
+                OnlineMemberCount = isCreatorOnline ? 1 : 0,
+                HasNew = false,
+                UnreadCount = 0
+            };
+
+            await _notificationService.SendNotificationToGroupAsync(
+                $"branch:{request.BranchId}",
+                "BranchPublicRoomCreated",
+                createdRoomDto);
 
             return chatRoom.Id;
         }
