@@ -103,5 +103,11 @@ namespace Infrastructure.Persistence.Repositories
                 .Distinct()
                 .ToListAsync(cancellationToken);
         }
+
+        public async Task<int> CountActivePublicRoomsByBranchAsync(Guid branchId, CancellationToken cancellationToken = default)
+        {
+            return await _context.ChatRooms
+                .CountAsync(cr => cr.BranchId == branchId && cr.RoomType == RoomType.Public && !cr.IsDeleted, cancellationToken);
+        }
     }
 }

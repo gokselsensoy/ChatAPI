@@ -3,6 +3,7 @@ using Application.Features.ChatRooms.Commands.CreateBranchPublicChatRoom;
 using Application.Features.ChatRooms.Commands.CreateChatRoom;
 using Application.Features.ChatRooms.Commands.CreateGroupRoom;
 using Application.Features.ChatRooms.Commands.DeleteChatMessage;
+using Application.Features.ChatRooms.Commands.DeleteChatRoom;
 using Application.Features.ChatRooms.Commands.DeleteUserChatMessages;
 using Application.Features.ChatRooms.Commands.JoinChatRoom;
 using Application.Features.ChatRooms.Commands.LeaveChatRoom;
@@ -115,6 +116,27 @@ namespace WebApi.Controllers
             }, cancellationToken);
 
             return Ok(Result<UpdateChatRoomResult>.Ok(result));
+        }
+
+        /// <summary>
+        /// Şube yöneticisi / marka sahibi için herkese açık sohbet odasını siler (soft-delete).
+        /// Şubede en az bir aktif herkese açık sohbet odası kalması zorunludur.
+        /// </summary>
+        [HttpDelete("{roomId:guid}")]
+        [ProducesResponseType(typeof(Result<DeleteChatRoomResult>), StatusCodes.Status200OK)]
+        public async Task<IActionResult> DeleteRoom(
+            Guid roomId,
+            CancellationToken cancellationToken)
+        {
+            var actingUserId = await GetCurrentUserIdAsync(cancellationToken);
+
+            var result = await _sender.Send(new DeleteChatRoomCommand
+            {
+                RoomId = roomId,
+                ActingUserId = actingUserId
+            }, cancellationToken);
+
+            return Ok(Result<DeleteChatRoomResult>.Ok(result));
         }
 
         /// <summary>
