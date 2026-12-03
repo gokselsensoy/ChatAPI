@@ -1,5 +1,6 @@
 ﻿using Application.Abstractions.QueryRepositories;
 using Domain.Entities;
+using Domain.Exceptions;
 using Domain.SeedWork;
 using MediatR;
 
@@ -26,12 +27,16 @@ namespace Application.Features.Blacklists.Commands.LiftBan
             if (!await _branchQueryRepository.CanUserManageBranchAsync(request.ActingUserId, request.BranchId, cancellationToken))
                 throw new UnauthorizedAccessException("Bu şube için yasağı kaldırma yetkiniz yok.");
 
-            // Aktif ban kaydını bul
-            var blacklist = await _blacklistRepo.GetAsync(b => b.BranchId == request.BranchId && b.UserId == request.UserId && (b.FinishTime == null || b.FinishTime > DateTime.UtcNow), cancellationToken);
+            var blacklist = await _blacklistRepo.GetAsync(
+                b => b.BranchId == request.BranchId
+                    && b.UserId == request.UserId
+                    && !b.IsDeleted
+                    && (b.FinishTime == null || b.FinishTime > DateTime.UtcNow),
+                cancellationToken);
 
-            if (blacklist == null) throw new Exception("Bu kullanıcının aktif bir yasağı bulunmamaktadır.");
+            if (blacklist == null)
+                throw new BranchDomainException("Bu kullanıcının aktif bir yasağı bulunmamaktadır.");
 
-            // Domain metodunu çağır (Geçmiş tutmak yerine _blacklistRepo.Remove(blacklist) de yapabilirsin)
             blacklist.LiftBan();
 
             _blacklistRepo.Update(blacklist);

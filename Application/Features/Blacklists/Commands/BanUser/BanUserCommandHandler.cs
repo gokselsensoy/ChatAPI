@@ -2,6 +2,7 @@
 using Application.Abstractions.Services;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Exceptions;
 using Domain.Repositories;
 using Domain.SeedWork;
 using MediatR;
@@ -13,6 +14,7 @@ namespace Application.Features.Blacklists.Commands.BanUser
         private readonly IRepository<Blacklist> _blacklistRepo;
         private readonly IRepository<UserLocation> _locationRepo;
         private readonly IChatRoomRepository _chatRoomRepo;
+        private readonly IBranchRepository _branchRepository;
         private readonly IUnitOfWork _unitOfWork;
         private readonly INotificationService _notificationService;
         private readonly IUserQueryRepository _userQueryRepo;
@@ -22,6 +24,7 @@ namespace Application.Features.Blacklists.Commands.BanUser
             IRepository<Blacklist> blacklistRepo,
             IRepository<UserLocation> locationRepo,
             IChatRoomRepository chatRoomRepo,
+            IBranchRepository branchRepository,
             IUnitOfWork unitOfWork,
             INotificationService notificationService,
             IUserQueryRepository userQueryRepo,
@@ -30,6 +33,7 @@ namespace Application.Features.Blacklists.Commands.BanUser
             _blacklistRepo = blacklistRepo;
             _locationRepo = locationRepo;
             _chatRoomRepo = chatRoomRepo;
+            _branchRepository = branchRepository;
             _unitOfWork = unitOfWork;
             _notificationService = notificationService;
             _userQueryRepo = userQueryRepo;
@@ -38,15 +42,34 @@ namespace Application.Features.Blacklists.Commands.BanUser
 
         public async Task<bool> Handle(BanUserCommand request, CancellationToken cancellationToken)
         {
-            if (!await _branchQueryRepository.CanUserManageBranchAsync(request.ActingUserId, request.BranchId, cancellationToken))
+            var actingRole = await _branchQueryRepository.GetUserBranchRoleAsync(
+                request.BranchId,
+                request.ActingUserId,
+                cancellationToken);
+
+            if ((int)actingRole < (int)BranchUserRole.Manager)
                 throw new UnauthorizedAccessException("Bu şube için kullanıcıyı uzaklaştırma yetkiniz yok.");
 
             if (request.UserId == request.ActingUserId)
-                throw new InvalidOperationException("Kendinizi şubeden yasaklayamazsınız.");
+                throw new BranchDomainException("Kendinizi şubeden yasaklayamaz veya uzaklaştıramazsınız.");
 
-            var privilegedUserIds = await _branchQueryRepository.GetBranchPrivilegedUserIdsAsync(request.BranchId, cancellationToken);
-            if (privilegedUserIds.Contains(request.UserId))
-                throw new InvalidOperationException("Marka sahibi veya şube yöneticileri yasaklanamaz.");
+            var targetRole = await _branchQueryRepository.GetUserBranchRoleAsync(
+                request.BranchId,
+                request.UserId,
+                cancellationToken);
+
+            if ((int)actingRole <= (int)targetRole)
+                throw new BranchDomainException("Marka sahibi veya kendi yetki seviyenizdeki/üstünüzdeki kullanıcılar yasaklanamaz.");
+
+            if (targetRole is BranchUserRole.Manager or BranchUserRole.Staff)
+            {
+                var branch = await _branchRepository.GetByIdWithAdminMapsAsync(request.BranchId, cancellationToken);
+                if (branch != null)
+                {
+                    branch.ClearStaffRole(request.UserId);
+                    _branchRepository.Update(branch);
+                }
+            }
 
             var existingActiveBan = await _blacklistRepo.GetAsync(
                 b => b.UserId == request.UserId
@@ -58,6 +81,7 @@ namespace Application.Features.Blacklists.Commands.BanUser
             if (existingActiveBan != null)
             {
                 existingActiveBan.UpdateBan(request.Reason, request.FinishTime);
+                _blacklistRepo.Update(existingActiveBan);
             }
             else
             {

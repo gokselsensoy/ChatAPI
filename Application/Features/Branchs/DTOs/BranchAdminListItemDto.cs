@@ -1,3 +1,5 @@
+using Domain.Enums;
+
 namespace Application.Features.Branchs.DTOs
 {
     public class BranchAdminListItemDto
@@ -8,5 +10,6 @@ namespace Application.Features.Branchs.DTOs
         public string LastName { get; set; } = string.Empty;
         public bool IsBrandOwner { get; set; }
         public bool IsDelegatedAdmin { get; set; }
+        public BranchUserRole Role { get; set; }
     }
 }

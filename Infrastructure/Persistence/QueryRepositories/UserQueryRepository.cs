@@ -3,6 +3,7 @@ using Application.Features.Users.DTOs;
 using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using Domain.Entities;
+using Domain.Enums;
 using Infrastructure.Identity.Models;
 using Infrastructure.Persistence.Context;
 using Microsoft.EntityFrameworkCore;
@@ -79,9 +80,12 @@ namespace Infrastructure.Persistence.QueryRepositories
                 var branchId = userProfile.BranchId.Value;
                 userProfile.IsAdminAtCheckedInBranch = await _context.Branches
                     .AsNoTracking()
-                    .Where(b => b.Id == branchId)
+                    .Where(b => b.Id == branchId && !b.IsDeleted)
                     .AnyAsync(b => b.Brand!.OwnerUserId == userProfile.Id
-                        || _context.BranchAdminMaps.Any(m => m.BranchId == branchId && m.UserId == userProfile.Id),
+                        || _context.BranchAdminMaps.Any(m => m.BranchId == branchId
+                            && m.UserId == userProfile.Id
+                            && !m.IsDeleted
+                            && m.Role == BranchStaffRole.Manager),
                         cancellationToken);
             }
 
