@@ -22,5 +22,7 @@ namespace Domain.Repositories
 
         /// <summary>Private + Group odalarındaki diğer üyeler (presence yayını).</summary>
         Task<List<Guid>> GetSharedRoomPeerUserIdsAsync(Guid userId, CancellationToken cancellationToken = default);
+
+        Task<int> CountActivePublicRoomsByBranchAsync(Guid branchId, CancellationToken cancellationToken = default);
     }
 }

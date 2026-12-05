@@ -143,3 +143,29 @@ Tüm yeni Admin ChatRoom endpoint'leri `ApiControllerBase` üzerinden OpenIddict
 }
 ```
 *(Not: `finishTime: null` gönderildiğinde süresiz ban uygulanır.)*
+
+---
+
+## 9. Sohbet Odasını Sil (Admin)
+**Endpoint:** `DELETE /api/chatrooms/{roomId}`  
+**Yetki:** Marka Sahibi veya Şube Yöneticisi (`CanUserManageBranchAsync`)  
+**Açıklama:** Şubedeki `Public` sohbet odasını soft-delete eder (`IsDeleted = true`); `chatroom:{roomId}` ve `branch:{branchId}` SignalR gruplarına `ChatRoomDeleted` (`{ roomId, branchId }`) yayınlar.  
+**İş Kuralları:**
+- Yalnızca `RoomType.Public` odalar bu endpoint ile silinebilir (`400 Bad Request`).
+- Şubede en az 1 aktif `Public` sohbet odası kalması zorunludur. Şubedeki son aktif `Public` oda silinmeye çalışıldığında `400 Bad Request` (`ChatRoomDomainException`) döner.
+
+**Response:** `200 OK` (`Result<DeleteChatRoomResult>`)
+```json
+{
+  "success": true,
+  "data": {
+    "id": "3fa85f64-5717-4562-b3fc-2c963f66afa6",
+    "branchId": "3fa85f64-5717-4562-b3fc-2c963f66afa6"
+  },
+  "error": null
+}
+```
+**Hata Durumları:**
+- `400 Bad Request`: Oda `Public` değilse veya şubedeki son aktif `Public` sohbet odasıysa
+- `401 Unauthorized` / `403 Forbidden`: Kullanıcının şube yönetim yetkisi yoksa
+- `404 Not Found`: Oda bulunamadıysa veya zaten silinmişse

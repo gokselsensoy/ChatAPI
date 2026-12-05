@@ -111,6 +111,18 @@ namespace Domain.Entities
             UpdatedDate = DateTime.UtcNow;
         }
 
+        public void DeletePublicRoom(int activePublicRoomCountInBranch)
+        {
+            if (RoomType != RoomType.Public)
+                throw new ChatRoomDomainException("Yalnızca herkese açık şube sohbet odaları silinebilir.");
+
+            if (activePublicRoomCountInBranch <= 1)
+                throw new ChatRoomDomainException("Bir şubede en az bir herkese açık sohbet odası bulunmalıdır. Son sohbet odası silinemez.");
+
+            IsDeleted = true;
+            UpdatedDate = DateTime.UtcNow;
+        }
+
         public ChatRoomMessage AddMessage(Guid senderUserId, string message, ChatRoomMessage? replyToMessage = null)
         {
             var senderMap = ChatRoomUserMaps.FirstOrDefault(m => m.UserId == senderUserId);

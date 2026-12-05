@@ -26,21 +26,37 @@ namespace Application.Abstractions.QueryRepositories
             bool onlyCheckInAvailable = false,
             CancellationToken cancellationToken = default);
 
-
-
         /// <summary>
-        /// Marka sahibi veya şube admini (BranchAdminMap) ise true döner.
+        /// Marka sahibi veya şube müdürü (BranchAdminMap Role == Manager) ise true döner.
+        /// Çalışan (Staff) rolü moderasyon/yönetim yetkisine sahip değildir.
         /// </summary>
         Task<bool> CanUserManageBranchAsync(Guid userId, Guid branchId, CancellationToken cancellationToken = default);
 
         /// <summary>
-        /// Şubede "Admin" rozeti gösterecek kullanıcı Id'leri (marka sahibi + atanmış şube adminleri).
+        /// Kullanıcının belirtilen şubedeki rolünü (BrandOwner > Manager > Staff > Customer) döner.
+        /// </summary>
+        Task<BranchUserRole> GetUserBranchRoleAsync(Guid branchId, Guid userId, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Şubede "Admin" rozeti gösterecek yetkili kullanıcı Id'leri (marka sahibi + şube müdürleri).
         /// </summary>
         Task<HashSet<Guid>> GetBranchPrivilegedUserIdsAsync(Guid branchId, CancellationToken cancellationToken = default);
 
         Task<Guid?> GetBrandOwnerUserIdForBranchAsync(Guid branchId, CancellationToken cancellationToken = default);
 
         Task<List<BranchAdminListItemDto>> GetBranchAdminsAsync(Guid branchId, CancellationToken cancellationToken = default);
+
+        Task<PaginatedResponse<BranchUserListItemDto>> GetBranchUsersAsync(
+            Guid branchId,
+            BranchUserFilterGroup filter,
+            string? searchTerm,
+            PaginatedRequest pagination,
+            CancellationToken cancellationToken = default);
+
+        Task<BranchUserDetailDto?> GetBranchUserDetailAsync(
+            Guid branchId,
+            Guid targetUserId,
+            CancellationToken cancellationToken = default);
 
         Task<bool> IsUserBrandOwnerAsync(Guid userId, CancellationToken cancellationToken = default);
     }

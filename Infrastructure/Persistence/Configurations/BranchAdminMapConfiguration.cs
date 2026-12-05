@@ -1,4 +1,5 @@
 using Domain.Entities;
+using Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -10,6 +11,12 @@ namespace Infrastructure.Persistence.Configurations
         {
             builder.ToTable("BranchAdminMaps");
             builder.HasKey(m => new { m.BranchId, m.UserId });
+
+            builder.Property(m => m.Id).ValueGeneratedNever();
+
+            builder.Property(m => m.Role)
+                .HasDefaultValue(BranchStaffRole.Manager)
+                .IsRequired();
 
             builder.HasOne(m => m.Branch)
                 .WithMany(b => b.BranchAdminMaps)

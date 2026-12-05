@@ -144,7 +144,7 @@ namespace Domain.Entities
             if (BranchAdminMaps.Any(m => m.UserId == userId))
                 throw new BranchDomainException("Bu kullanıcı zaten bu şube için atanmış yönetici.");
 
-            BranchAdminMaps.Add(BranchAdminMap.Create(Id, userId));
+            BranchAdminMaps.Add(BranchAdminMap.Create(Id, userId, BranchStaffRole.Manager));
         }
 
         /// <summary>
@@ -160,6 +160,42 @@ namespace Domain.Entities
                 throw new BranchDomainException("Bu kullanıcı bu şubenin atanmış yöneticileri arasında değil.");
 
             BranchAdminMaps.Remove(map);
+        }
+
+        /// <summary>
+        /// Kullanıcının şubedeki kadro rolünü (Müdür veya Çalışan) atar ya da günceller.
+        /// </summary>
+        public void SetStaffRole(Guid userId, BranchStaffRole role)
+        {
+            if (userId == Guid.Empty)
+                throw new BranchDomainException("Kullanıcı Id geçersiz.");
+
+            if (!Enum.IsDefined(role))
+                throw new BranchDomainException("Geçersiz şube rolü.");
+
+            var existing = BranchAdminMaps.FirstOrDefault(m => m.UserId == userId);
+            if (existing != null)
+            {
+                existing.UpdateRole(role);
+                return;
+            }
+
+            BranchAdminMaps.Add(BranchAdminMap.Create(Id, userId, role));
+        }
+
+        /// <summary>
+        /// Kullanıcının şubedeki kadro kaydını kaldırarak standart müşteri rolüne döndürür.
+        /// </summary>
+        public void ClearStaffRole(Guid userId)
+        {
+            if (userId == Guid.Empty)
+                throw new BranchDomainException("Kullanıcı Id geçersiz.");
+
+            var existing = BranchAdminMaps.FirstOrDefault(m => m.UserId == userId);
+            if (existing != null)
+            {
+                BranchAdminMaps.Remove(existing);
+            }
         }
     }
 }

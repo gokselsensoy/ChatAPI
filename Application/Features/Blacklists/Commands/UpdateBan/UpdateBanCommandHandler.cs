@@ -1,5 +1,6 @@
 ﻿using Application.Abstractions.QueryRepositories;
 using Domain.Entities;
+using Domain.Exceptions;
 using Domain.SeedWork;
 using MediatR;
 
@@ -26,9 +27,15 @@ namespace Application.Features.Blacklists.Commands.UpdateBan
             if (!await _branchQueryRepository.CanUserManageBranchAsync(request.ActingUserId, request.BranchId, cancellationToken))
                 throw new UnauthorizedAccessException("Bu şube için yasak süresini güncelleme yetkiniz yok.");
 
-            var blacklist = await _blacklistRepo.GetAsync(b => b.BranchId == request.BranchId && b.UserId == request.UserId && (b.FinishTime == null || b.FinishTime > DateTime.UtcNow), cancellationToken);
+            var blacklist = await _blacklistRepo.GetAsync(
+                b => b.BranchId == request.BranchId
+                    && b.UserId == request.UserId
+                    && !b.IsDeleted
+                    && (b.FinishTime == null || b.FinishTime > DateTime.UtcNow),
+                cancellationToken);
 
-            if (blacklist == null) throw new Exception("Bu kullanıcının aktif bir yasağı bulunmamaktadır.");
+            if (blacklist == null)
+                throw new BranchDomainException("Bu kullanıcının aktif bir yasağı bulunmamaktadır.");
 
             blacklist.UpdateFinishTime(request.NewFinishTime);
 
