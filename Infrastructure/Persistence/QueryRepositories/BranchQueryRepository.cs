@@ -89,7 +89,6 @@ namespace Infrastructure.Persistence.QueryRepositories
         {
             // 1. Konum nesnesini oluştur
             var userLocation = new Point((double)longitude, (double)latitude) { SRID = 4326 };
-            var random = new Random();
 
             var skipGeoFilter = false;
             if (currentUserId.HasValue && !onlyCheckInAvailable)
@@ -150,7 +149,13 @@ namespace Infrastructure.Persistence.QueryRepositories
             // (Tags, Country, Latitude vb. her şey burada otomatik eşleşir)
             var items = _mapper.Map<List<NearbyBranchDto>>(branches);
 
-            // 7. AutoMapper'da Ignore Ettiğimiz Dinamik Alanları Doldur
+            // 7. Sayfadaki şubelerin yoğunluk verileri (tek seferde, N+1 olmadan)
+            var branchIds = items.Select(i => i.Id).ToList();
+            var now = DateTime.UtcNow;
+            var activeCounts = await GetActiveUserCountsAsync(branchIds, now, cancellationToken);
+            var baselines = await GetHistoricalBaselinesAsync(branchIds, now, cancellationToken);
+
+            // 8. AutoMapper'da Ignore Ettiğimiz Dinamik Alanları Doldur
             foreach (var item in items)
             {
                 // A. Mesafe Hesaplama
@@ -159,13 +164,11 @@ namespace Infrastructure.Persistence.QueryRepositories
                 item.DistanceInMeters = GeoConstants.DistanceInMeters(branchLocation, userLocation);
                 item.CanCheckIn = item.DistanceInMeters <= GeoConstants.CheckInRadiusInMeters;
 
-                // B. Doluluk Oranı (Şimdilik Mock Data)
-                int fullness = random.Next(1, 10) * 10; // 10, 20... 100
-                item.FullnessLevel = fullness;
-
-                if (fullness <= 30) item.FullnessLabel = "Sakin";
-                else if (fullness <= 70) item.FullnessLabel = "Hareketli";
-                else item.FullnessLabel = "Çok Yoğun";
+                // B. Yoğunluk (aktif check-in sayısı, şubenin kendi geçmiş ortalamasına göre)
+                var activeCount = activeCounts.GetValueOrDefault(item.Id);
+                var baseline = baselines.GetValueOrDefault(item.Id);
+                item.FullnessLevel = BranchOccupancy.CalculateLevel(activeCount, baseline);
+                item.FullnessLabel = BranchOccupancy.GetLabel(item.FullnessLevel);
             }
 
             return new NearbyBranchesResponse(
@@ -175,6 +178,67 @@ namespace Infrastructure.Persistence.QueryRepositories
                 pagination.PageSize,
                 checkInAvailableCount,
                 GeoConstants.CheckInRadiusInMeters);
+        }
+
+        /// <summary>
+        /// Şu an şubede check-in'li olan (ve check-in'i çok eski olmayan) kullanıcı sayıları.
+        /// </summary>
+        private async Task<Dictionary<Guid, int>> GetActiveUserCountsAsync(
+            List<Guid> branchIds,
+            DateTime now,
+            CancellationToken cancellationToken)
+        {
+            if (branchIds.Count == 0)
+                return new Dictionary<Guid, int>();
+
+            var activeSince = now - BranchOccupancy.ActiveCheckInWindow;
+
+            return await _context.UserLocations
+                .AsNoTracking()
+                .Where(ul => branchIds.Contains(ul.BranchId) && ul.CheckInTime >= activeSince)
+                .GroupBy(ul => ul.BranchId)
+                .Select(g => new { BranchId = g.Key, Count = g.Count() })
+                .ToDictionaryAsync(x => x.BranchId, x => x.Count, cancellationToken);
+        }
+
+        /// <summary>
+        /// Son N haftada aynı gün ve saatte şubede bulunan ortalama kullanıcı sayısı.
+        /// </summary>
+        private async Task<Dictionary<Guid, double>> GetHistoricalBaselinesAsync(
+            List<Guid> branchIds,
+            DateTime now,
+            CancellationToken cancellationToken)
+        {
+            var totals = new Dictionary<Guid, int>();
+            if (branchIds.Count == 0)
+                return new Dictionary<Guid, double>();
+
+            var window = BranchOccupancy.ActiveCheckInWindow;
+
+            for (var week = 1; week <= BranchOccupancy.HistoryWeeks; week++)
+            {
+                var sampleTime = now.AddDays(-7 * week);
+                var windowStart = sampleTime - window;
+
+                // sampleTime anında şubede olan kullanıcılar:
+                // o andan önce (ama pencere içinde) giriş yapmış ve o anda henüz çıkmamış.
+                var counts = await _context.CheckInHistories
+                    .AsNoTracking()
+                    .Where(h => branchIds.Contains(h.BranchId)
+                        && h.CheckInTime <= sampleTime
+                        && h.CheckInTime > windowStart
+                        && (h.CheckOutTime == null || h.CheckOutTime > sampleTime))
+                    .GroupBy(h => h.BranchId)
+                    .Select(g => new { BranchId = g.Key, Count = g.Select(h => h.UserId).Distinct().Count() })
+                    .ToListAsync(cancellationToken);
+
+                foreach (var c in counts)
+                    totals[c.BranchId] = totals.GetValueOrDefault(c.BranchId) + c.Count;
+            }
+
+            return totals.ToDictionary(
+                x => x.Key,
+                x => (double)x.Value / BranchOccupancy.HistoryWeeks);
         }
 
 

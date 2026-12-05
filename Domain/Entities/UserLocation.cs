@@ -30,12 +30,10 @@ namespace Domain.Entities
         // Update Method (Mevcut konumu güncelleme)
         public void UpdateLocation(Guid newBranchId)
         {
-            // Eğer zaten aynı şubedeyse sadece zamanı güncelle (isteğe bağlı)
-            if (BranchId != newBranchId)
-            {
-                BranchId = newBranchId;
-                CheckInTime = DateTime.UtcNow;
-            }
+            // Aynı şubeye tekrar check-in yapılsa da zaman yenilenir;
+            // yoğunluk hesabı eski check-in'leri (ActiveCheckInWindow dışını) aktif saymaz.
+            BranchId = newBranchId;
+            CheckInTime = DateTime.UtcNow;
         }
     }
 }

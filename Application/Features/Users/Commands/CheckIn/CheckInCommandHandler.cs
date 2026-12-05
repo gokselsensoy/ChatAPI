@@ -54,11 +54,23 @@ namespace Application.Features.Users.Commands.CheckIn
                 _userLocationRepository.Update(currentLocation);
             }
 
-            // 3. Geçmiş (History) Kaydı Oluştur (Artık realUserId kullanıyoruz)
+            // 3. Açık kalmış eski history kayıtlarını kapat
+            // (check-out yapmadan başka şubeye/aynı şubeye tekrar check-in yapıldığında yoğunluk geçmişi şişmesin)
+            var openHistories = await _historyRepository.GetAllListAsync(
+                h => h.UserId == request.UserId && h.CheckOutTime == null,
+                cancellationToken);
+
+            foreach (var openHistory in openHistories)
+            {
+                openHistory.MarkAsCheckedOut();
+                _historyRepository.Update(openHistory);
+            }
+
+            // 4. Geçmiş (History) Kaydı Oluştur (Artık realUserId kullanıyoruz)
             var historyLog = CheckInHistory.Create(request.UserId, request.BranchId);
             _historyRepository.Add(historyLog);
 
-            // 4. Veritabanına Kaydet
+            // 5. Veritabanına Kaydet
             await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             return true;
